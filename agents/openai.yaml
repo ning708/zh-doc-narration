@@ -1,0 +1,4 @@
+interface:
+  display_name: "纪录片中文讲述"
+  short_description: "视频高速下载、三版开场、精简剪辑、中文音色调试和豆包精修"
+  default_prompt: "用 $zh-doc-narration 按情节精简这段纪录片，尽早进入行动，背景随画面交代，先用 Edge 云扬做悬念、画面、人物三版中文片头，给我连看视频和推荐。"
