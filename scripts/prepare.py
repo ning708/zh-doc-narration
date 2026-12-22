@@ -10,6 +10,8 @@ ap.add_argument('--seconds',type=float)
 ap.add_argument('--language',default='en')
 ap.add_argument('--hint',default='')
 ap.add_argument('--ambient-only',action='store_true',help='已核实片段无原对白，直接保留环境音或静音，跳过分轨识别')
+ap.add_argument('--only-demucs',action='store_true',help='仅执行 HTDemucs 分轨，跳过 Whisper 识别')
+ap.add_argument('--only-asr',action='store_true',help='仅执行 Whisper 识别，要求已完成分轨')
 ap.add_argument('--refresh-asr',action='store_true',help='重新识别，沿用已有分轨')
 ap.add_argument('--demucs',type=Path)
 ap.add_argument('--whisper',type=Path)
@@ -21,10 +23,18 @@ has_audio=any(st['codec_type']=='audio' for st in source_info['streams'])
 if not has_audio and not a.ambient_only:ap.error('素材没有音轨，确认无对白后可使用 --ambient-only')
 length=a.seconds if a.seconds is not None else dur-a.start
 if not (a.start>=0 and length>=2 and a.start+length<=dur+.04):ap.error('片段不在素材范围内')
+if a.only_demucs and a.only_asr:ap.error('--only-demucs 和 --only-asr 不能同时使用')
 import importlib.util
-modules=('soundfile',) if a.ambient_only else ('numpy','torch','torchaudio','demucs','safetensors','faster_whisper','soundfile')
+if a.ambient_only:
+    modules=('soundfile',)
+elif a.only_demucs:
+    modules=('numpy','torch','torchaudio','demucs','safetensors','soundfile')
+elif a.only_asr:
+    modules=('faster_whisper','soundfile')
+else:
+    modules=('numpy','torch','torchaudio','demucs','safetensors','faster_whisper','soundfile')
 missing=[name for name in modules if importlib.util.find_spec(name) is None]
-if missing and not (a.work/'source.json').is_file():ap.error('缺少 '+', '.join(missing)+'，按 setup_env.py 的 prepare 阶段准备环境')
+if missing and (a.only_demucs or a.only_asr or not (a.work/'source.json').is_file()):ap.error('缺少 '+', '.join(missing)+'，按 setup_env.py 的 prepare 阶段准备环境')
 a.work.mkdir(exist_ok=True,parents=True)
 def model_path(p,kind):
     if p:
@@ -123,6 +133,9 @@ if not all(valid_track(fn,frames,2) for fn in ['原声人声.wav','音乐环境.
 
     del x, mix, weights, model
 
+if a.only_demucs:
+    print('分轨完成，按 --only-demucs 跳过识别',length)
+    raise SystemExit
 if "faster_whisper" in missing:ap.error("缺少 faster-whisper，无法重新识别")
 from faster_whisper import WhisperModel
 m=WhisperModel(str(asr),device='cpu',compute_type='int8',cpu_threads=5,local_files_only=True)

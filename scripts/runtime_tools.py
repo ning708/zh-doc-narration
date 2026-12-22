@@ -63,7 +63,14 @@ def render_ffmpeg(explicit=None):
             if usable(binary):return str(Path(binary).resolve())
         except (ImportError, OSError, RuntimeError):
             pass
-    raise ValueError("缺少含 libass 和 libx264 的 FFmpeg。安装 imageio-ffmpeg，或通过 --ffmpeg / ZH_DOC_FFMPEG 指定兼容的二进制")
+        try:
+            import static_ffmpeg
+            static_ffmpeg.add_paths()
+            binary = shutil.which("ffmpeg")
+            if usable(binary):return str(Path(binary).resolve())
+        except (ImportError, OSError, RuntimeError):
+            pass
+    raise ValueError("缺少含 libass 和 libx264 的 FFmpeg。安装 imageio-ffmpeg 或 static-ffmpeg，或通过 --ffmpeg / ZH_DOC_FFMPEG 指定兼容的二进制")
 
 def font():
     if os.getenv('ZH_DOC_FONT'):

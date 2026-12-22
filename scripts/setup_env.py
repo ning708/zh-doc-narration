@@ -22,7 +22,7 @@ def commands(python, stage, torch_version, pitch_tools=False):
         if sys.platform in ("linux", "win32"):
             pair += ["--index-url", "https://download.pytorch.org/whl/cpu"]
         result.append(pair)
-        media += ["demucs==4.0.1", "safetensors", "faster-whisper==1.2.1"]
+        media += ["demucs==4.0.1", "safetensors", "faster-whisper==1.2.1", "av>=11,<18"]
     if stage == "full":
         media += ["yt-dlp[default]"]
     if pitch_tools:media += ["praat-parselmouth"]
